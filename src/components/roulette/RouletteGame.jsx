@@ -150,28 +150,30 @@ const RouletteGame = () => {
     setResult(null);
   };
 
-  // 生成扇形邊線的 SVG（透明轉盤用）
+  // SVG dividers - 生成扇形分隔線（使用 viewBox 確保縮放正確）
   const generateSegmentLines = () => {
     if (drinks.length === 0) return null;
     
-    const segmentAngle = 360 / drinks.length;
-    const radius = 200; // 轉盤半徑
-    const center = 200; // 轉盤中心點
+    const angleStep = 360 / drinks.length;
+    const centerX = 50;
+    const centerY = 50;
+    const radius = 48; // 從中心到邊緣的距離（接近但不到邊緣）
     
     return drinks.map((_, index) => {
-      const angle = (index * segmentAngle - 90) * (Math.PI / 180);
-      const x = center + radius * Math.cos(angle);
-      const y = center + radius * Math.sin(angle);
-      
+      const angle = index * angleStep;
+      // 從中心 (50, 50) 畫到圓周
+      // 使用旋轉變換，線從 (50, 2) 開始（上方），然後旋轉角度
       return (
         <line
           key={`line-${index}`}
-          x1={center}
-          y1={center}
-          x2={x}
-          y2={y}
-          stroke="rgba(255, 255, 255, 0.6)"
-          strokeWidth="2"
+          x1={centerX}
+          y1={centerY}
+          x2={centerX}
+          y2={centerY - radius}
+          stroke="rgba(255, 255, 255, 0.55)"
+          strokeWidth="0.8"
+          vectorEffect="non-scaling-stroke"
+          transform={`rotate(${angle} ${centerX} ${centerY})`}
         />
       );
     });
@@ -274,14 +276,15 @@ const RouletteGame = () => {
               transitionDuration: spinning ? '4s' : '0s',
             }}
           >
-            {/* 扇形邊線（SVG） */}
+            {/* SVG dividers - 扇形分隔線（從中心射向邊緣） */}
             <svg
-              width="400"
-              height="400"
+              viewBox="0 0 100 100"
+              className="wheel-dividers"
               style={{
                 position: 'absolute',
-                top: 0,
-                left: 0,
+                inset: 0,
+                width: '100%',
+                height: '100%',
                 pointerEvents: 'none'
               }}
             >
