@@ -24,6 +24,7 @@ const RouletteGame = () => {
   const [currentBgIndex, setCurrentBgIndex] = useState(0);
   const [nextBgIndex, setNextBgIndex] = useState(null);
   const [nextBgOpacity, setNextBgOpacity] = useState(0);
+  const [showDrinkEditor, setShowDrinkEditor] = useState(false);
 
   // 從 localStorage 讀取飲料列表
   useEffect(() => {
@@ -96,6 +97,22 @@ const RouletteGame = () => {
     }
   };
 
+  // 根據最終旋轉角度反推出命中的 index（Single Source of Truth）
+  const getIndexFromRotation = (finalRotationDeg, segmentCount, offsetDeg = 0) => {
+    // 正規化角度到 0~359
+    const normalizedRotation = ((finalRotationDeg % 360) + 360) % 360;
+    
+    // 計算指針命中的角度：hit = (360 - rot + offsetDeg) % 360
+    const hit = (360 - normalizedRotation + offsetDeg) % 360;
+    
+    // 計算 index
+    const segmentAngle = 360 / segmentCount;
+    const index = Math.floor(hit / segmentAngle);
+    
+    // 確保 index 在有效範圍內
+    return index >= segmentCount ? segmentCount - 1 : index;
+  };
+
   // 開始轉盤
   const spin = () => {
     if (spinning || drinks.length < 2) return;
@@ -103,24 +120,25 @@ const RouletteGame = () => {
     setSpinning(true);
     setResult(null);
 
-    // 隨機選擇結果（每個選項機率完全平均）
-    const resultIndex = Math.floor(Math.random() * drinks.length);
-    const segmentAngle = 360 / drinks.length;
-    
-    // 計算最終旋轉角度
-    // 至少轉 6-8 圈（2160-2880度）
-    const baseRotation = 360 * (6 + Math.random() * 2);
-    // 對準中獎扇形的中心點
-    const segmentCenter = (segmentAngle * resultIndex) + (segmentAngle / 2);
-    // 調整角度，確保精準停在目標扇形
-    const currentRotation = rotation % 360;
-    const finalRotation = rotation + baseRotation + (360 - segmentCenter - currentRotation);
+    // 計算最終旋轉角度（至少轉 6-8 圈 + 隨機角度，機率平均）
+    const extraTurns = 360 * (6 + Math.random() * 2); // 6~8圈
+    const randomAngle = Math.random() * 360; // 0~360度，均勻隨機
+    const finalRotation = rotation + extraTurns + randomAngle;
 
     setRotation(finalRotation);
 
-    // 動畫完成後顯示結果
+    // 動畫結束後，根據最終 rotation 角度反推結果 index
     setTimeout(() => {
       setSpinning(false);
+      
+      // 使用 helper 函數計算結果 index
+      // 如果永遠差一格，可用 +segmentAngle 或 -segmentAngle 校正 offsetDeg
+      const offsetDeg = 0;
+      const resultIndex = getIndexFromRotation(finalRotation, drinks.length, offsetDeg);
+      
+      // Debug log（可註解掉）
+      // console.log('finalRotation:', finalRotation, 'normalized:', ((finalRotation % 360) + 360) % 360, 'index:', resultIndex, 'result:', drinks[resultIndex]);
+      
       setResult(drinks[resultIndex]);
     }, 4000);
   };
@@ -188,8 +206,17 @@ const RouletteGame = () => {
         />
       )}
 
+      {/* 飲料選項管理區域切換按鈕 */}
+      <button
+        className="drink-editor-toggle"
+        onClick={() => setShowDrinkEditor(!showDrinkEditor)}
+        disabled={spinning}
+      >
+        {showDrinkEditor ? '✖ 關閉設定' : '🍹 飲料設定'}
+      </button>
+
       {/* 飲料選項管理區域 */}
-      <div className="drinks-manager">
+      <div className={`drinks-manager ${showDrinkEditor ? 'drinks-manager-open' : ''}`}>
         <div className="drinks-input-container">
           <input
             type="text"
